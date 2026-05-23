@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContentAI — Intelligent Content Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6bff;
+    --accent2: #ff6b9d;
+    --accent3: #6bffd4;
+    --text: #f0f0f8;
+    --text-muted: #8888aa;
+    --text-dim: #4444660;
+    --glow: rgba(124, 107, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(124,107,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(255,107,157,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 60% 10%, rgba(107,255,212,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grid overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,107,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,107,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(124,107,255,0.3);
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .badge {
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  /* Hero */
+  .hero {
+    text-align: center;
+    padding: 64px 0 48px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(124,107,255,0.3);
+    background: rgba(124,107,255,0.08);
+    padding: 6px 16px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 16px;
+  }
+
+  h1 .line2 {
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 17px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    max-width: 500px;
+    margin: 0 auto;
+    font-weight: 300;
+  }
+
+  /* Main Card */
+  .main-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .main-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  }
+
+  /* Form Grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 14px 16px;
+    outline: none;
+    transition: all 0.2s;
+    width: 100%;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,107,255,0.1);
+  }
+
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+  textarea { resize: none; height: 100px; line-height: 1.6; }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238888aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+  }
+
+  /* Tone Buttons */
+  .tone-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tone-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tone-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .tone-btn.active {
+    border-color: var(--accent);
+    background: rgba(124,107,255,0.12);
+    color: var(--accent);
+  }
+
+  /* Word Count Slider */
+  .slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .slider-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .slider-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(124,107,255,0.4);
+  }
+
+  input[type="range"]:focus { box-shadow: none; border: none; }
+
+  /* Generate Button */
+  .generate-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,107,255,0.4); }
+  .generate-btn:hover::before { opacity: 1; }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-inner { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+  /* Loading spinner */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output Card */
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    display: none;
+    animation: slideUp 0.4s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+  }
+
+  .output-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .output-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .action-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .action-btn:hover { border-color: var(--accent); color: var(--text); background: rgba(124,107,255,0.08); }
+  .action-btn.success { border-color: var(--accent3); color: var(--accent3); }
+
+  .output-body {
+    padding: 32px 28px;
+  }
+
+  .output-meta {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .meta-chip.accent { border-color: rgba(124,107,255,0.4); color: var(--accent); background: rgba(124,107,255,0.08); }
+
+  #output-text {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--text);
+    font-weight: 300;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .word-counter {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+  }
+
+  .counter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .counter-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .counter-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* History */
+  .history-section {
+    margin-top: 32px;
+    display: none;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+
+  .history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .history-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .history-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .history-type {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .history-topic {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .history-preview {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .history-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 12px;
+    opacity: 0.6;
+  }
+
+  /* Error */
+  .error-msg {
+    padding: 16px 20px;
+    background: rgba(255,80,80,0.08);
+    border: 1px solid rgba(255,80,80,0.2);
+    border-radius: 12px;
+    color: #ff8080;
+    font-size: 14px;
+    display: none;
+    margin-top: 12px;
+  }
+
+  /* Typing cursor */
+  .typing-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: var(--accent);
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: blink 0.8s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .main-card { padding: 24px; }
+    h1 { letter-spacing: -1px; }
+    .output-actions { flex-wrap: wrap; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">✦</div>
+      <div class="logo-text">Content<span>AI</span></div>
+    </div>
+    <div class="badge">POWERED BY CLAUDE</div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-tag">AI Content Generator</div>
+    <h1>
+      Create Content<br>
+      <span class="line2">That Actually Works</span>
+    </h1>
+    <p>Generate blogs, emails, social posts, ad copies & more — in seconds with AI.</p>
+  </div>
+
+  <!-- Main Form Card -->
+  <div class="main-card">
+    <div class="form-grid">
+
+      <!-- Topic -->
+      <div class="form-group full">
+        <label>Topic / Description</label>
+        <textarea id="topic" placeholder="e.g. Write about the benefits of morning exercise for busy professionals..."></textarea>
+      </div>
+
+      <!-- Content Type -->
+      <div class="form-group">
+        <label>Content Type</label>
+        <select id="content-type">
+          <option value="blog">📝 Blog Post</option>
+          <option value="email">📧 Email</option>
+          <option value="social">📱 Social Media Post</option>
+          <option value="ad">📣 Ad Copy</option>
+          <option value="product">🛍️ Product Description</option>
+          <option value="youtube">🎬 YouTube Script</option>
+          <option value="linkedin">💼 LinkedIn Post</option>
+          <option value="seo">🔍 SEO Article</option>
+        </select>
+      </div>
+
+      <!-- Language -->
+      <div class="form-group">
+        <label>Language</label>
+        <select id="language">
+          <option value="English">🇬🇧 English</option>
+          <option value="Tamil">🇮🇳 Tamil</option>
+          <option value="Hindi">🇮🇳 Hindi</option>
+          <option value="Spanish">🇪🇸 Spanish</option>
+          <option value="French">🇫🇷 French</option>
+          <option value="German">🇩🇪 German</option>
+          <option value="Arabic">🇸🇦 Arabic</option>
+          <option value="Japanese">🇯🇵 Japanese</option>
+        </select>
+      </div>
+
+      <!-- Tone -->
+      <div class="form-group full">
+        <label>Tone</label>
+        <div class="tone-grid" id="tone-grid">
+          <button class="tone-btn active" data-tone="Professional">💼 Professional</button>
+          <button class="tone-btn" data-tone="Casual">😎 Casual</button>
+          <button class="tone-btn" data-tone="Funny">😄 Funny</button>
+          <button class="tone-btn" data-tone="Persuasive">🎯 Persuasive</button>
+          <button class="tone-btn" data-tone="Inspirational">🚀 Inspirational</button>
+          <button class="tone-btn" data-tone="Formal">📋 Formal</button>
+          <button class="tone-btn" data-tone="Storytelling">📖 Storytelling</button>
+        </div>
+      </div>
+
+      <!-- Word Count -->
+      <div class="form-group full">
+        <div class="slider-label-row">
+          <label>Word Count</label>
+          <div class="slider-value"><span id="word-count-display">300</span> words</div>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="word-count" min="50" max="1000" step="50" value="300">
+        </div>
+      </div>
+
+    </div>
+
+    <div class="error-msg" id="error-msg">⚠️ <span id="error-text"></span></div>
+
+    <button class="generate-btn" id="generate-btn" onclick="generateContent()">
+      <div class="btn-inner">
+        <div class="spinner" id="spinner"></div>
+        <span id="btn-text">✦ Generate Content</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- Output Card -->
+  <div class="output-card" id="output-card">
+    <div class="output-header">
+      <div class="output-title">
+        <div class="dot"></div>
+        Generated Content
+      </div>
+      <div class="output-actions">
+        <button class="action-btn" id="copy-btn" onclick="copyContent()">📋 Copy</button>
+        <button class="action-btn" onclick="downloadContent()">⬇️ Download</button>
+        <button class="action-btn" onclick="regenerate()">🔄 Regenerate</button>
+      </div>
+    </div>
+    <div class="output-body">
+      <div class="output-meta" id="output-meta"></div>
+      <div id="output-text"></div>
+      <div class="word-counter">
+        <div class="counter-item">
+          <div class="counter-num" id="wc-words">0</div>
+          <div class="counter-label">Words</div>
+        </div>
+        <div class="counter-item">
+          <div class="counter-num" id="wc-chars">0</div>
+          <div class="counter-label">Characters</div>
+        </div>
+        <div class="counter-item">
+          <div class="counter-num" id="wc-read">0</div>
+          <div class="counter-label">Min Read</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section" id="history-section">
+    <div class="section-title">🕑 Recent Generations</div>
+    <div class="history-grid" id="history-grid"></div>
+  </div>
+
+  <div style="height: 60px;"></div>
+</div>
+
+<script>
+  // State
+  let selectedTone = 'Professional';
+  let history = [];
+  let currentContent = '';
+  let isGenerating = false;
+
+  // Tone buttons
+  document.querySelectorAll('.tone-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTone = btn.dataset.tone;
+    });
+  });
+
+  // Word count slider
+  const slider = document.getElementById('word-count');
+  const display = document.getElementById('word-count-display');
+  slider.addEventListener('input', () => { display.textContent = slider.value; });
+
+  // Build prompt
+  function buildPrompt() {
+    const topic = document.getElementById('topic').value.trim();
+    const type = document.getElementById('content-type').value;
+    const language = document.getElementById('language').value;
+    const wordCount = slider.value;
+
+    const typeLabels = {
+      blog: 'blog post', email: 'email', social: 'social media post',
+      ad: 'advertisement copy', product: 'product description',
+      youtube: 'YouTube video script', linkedin: 'LinkedIn post', seo: 'SEO-optimized article'
+    };
+
+    return `Write a ${typeLabels[type]} about: "${topic}"
+
+Requirements:
+- Tone: ${selectedTone}
+- Language: ${language}
+- Approximate word count: ${wordCount} words
+- Make it engaging, well-structured, and ready to use
+- Include appropriate headings/sections if needed
+- Do NOT include any meta-commentary or explanations — just the content itself`;
+  }
+
+  // Generate
+  async function generateContent() {
+    const topic = document.getElementById('topic').value.trim();
+    if (!topic) { showError('Please enter a topic or description!'); return; }
+    if (isGenerating) return;
+
+    hideError();
+    isGenerating = true;
+    setLoading(true);
+
+    document.getElementById('output-card').style.display = 'none';
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: buildPrompt() }]
+        })
+      });
+
+      if (!response.ok) throw new Error(`API Error: ${response.status}`);
+
+      const data = await response.json();
+      const text = data.content?.[0]?.text || '';
+
+      if (!text) throw new Error('No content received');
+
+      currentContent = text;
+      showOutput(text);
+      addToHistory(topic, text);
+
+    } catch (err) {
+      showError('Failed to generate content. Please try again. (' + err.message + ')');
+    } finally {
+      isGenerating = false;
+      setLoading(false);
+    }
+  }
+
+  // Show output with typewriter
+  function showOutput(text) {
+    const card = document.getElementById('output-card');
+    const outputEl = document.getElementById('output-text');
+    const metaEl = document.getElementById('output-meta');
+
+    const type = document.getElementById('content-type');
+    const typeLabel = type.options[type.selectedIndex].text;
+    const lang = document.getElementById('language').value;
+
+    metaEl.innerHTML = `
+      <span class="meta-chip accent">${typeLabel}</span>
+      <span class="meta-chip">${selectedTone}</span>
+      <span class="meta-chip">${lang}</span>
+      <span class="meta-chip">${slider.value} words target</span>
+    `;
+
+    card.style.display = 'block';
+    outputEl.innerHTML = '';
+
+    // Typewriter effect
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'typing-cursor';
+    outputEl.appendChild(cursor);
+
+    const speed = Math.max(5, Math.min(20, 3000 / text.length));
+
+    function type() {
+      if (i < text.length) {
+        cursor.before(document.createTextNode(text[i]));
+        i++;
+        setTimeout(type, speed);
+      } else {
+        cursor.remove();
+        updateCounters(text);
+      }
+    }
+    type();
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function updateCounters(text) {
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    const chars = text.length;
+    const readTime = Math.max(1, Math.round(words / 200));
+    document.getElementById('wc-words').textContent = words;
+    document.getElementById('wc-chars').textContent = chars;
+    document.getElementById('wc-read').textContent = readTime;
+  }
+
+  // Copy
+  async function copyContent() {
+    if (!currentContent) return;
+    await navigator.clipboard.writeText(currentContent);
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✅ Copied!';
+    btn.classList.add('success');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('success'); }, 2000);
+  }
+
+  // Download
+  function downloadContent() {
+    if (!currentContent) return;
+    const topic = document.getElementById('topic').value.trim().slice(0, 30);
+    const blob = new Blob([currentContent], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${topic || 'content'}.txt`;
+    a.click();
+  }
+
+  // Regenerate
+  function regenerate() { generateContent(); }
+
+  // History
+  function addToHistory(topic, content) {
+    history.unshift({
+      topic: topic.slice(0, 40),
+      type: document.getElementById('content-type').options[document.getElementById('content-type').selectedIndex].text,
+      preview: content.slice(0, 120),
+      content,
+      time: new Date().toLocaleTimeString()
+    });
+    if (history.length > 6) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const section = document.getElementById('history-section');
+    const grid = document.getElementById('history-grid');
+    if (history.length === 0) return;
+
+    section.style.display = 'block';
+    grid.innerHTML = history.map((h, i) => `
+      <div class="history-card" onclick="loadHistory(${i})">
+        <div class="history-type">${h.type}</div>
+        <div class="history-topic">${h.topic}${h.topic.length >= 40 ? '...' : ''}</div>
+        <div class="history-preview">${h.preview}...</div>
+        <div class="history-time">${h.time}</div>
+      </div>
+    `).join('');
+  }
+
+  function loadHistory(i) {
+    currentContent = history[i].content;
+    showOutput(history[i].content);
+  }
+
+  // UI helpers
+  function setLoading(on) {
+    const btn = document.getElementById('generate-btn');
+    const spinner = document.getElementById('spinner');
+    const text = document.getElementById('btn-text');
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    text.textContent = on ? 'Generating...' : '✦ Generate Content';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    document.getElementById('error-text').textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-msg').style.display = 'none';
+  }
+
+  // Enter key
+  document.getElementById('topic').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) generateContent();
+  });
+</script>
+</body>
+</html>
